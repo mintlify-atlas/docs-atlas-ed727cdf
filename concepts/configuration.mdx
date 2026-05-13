@@ -1,0 +1,342 @@
+---
+title: "Configuring LWJGL 3 at Runtime with Configuration"
+description: "Reference for LWJGL 3's Configuration class: debug flags, memory settings, library paths, and explicit-init options for OpenGL, OpenAL, Vulkan, and FFM."
+---
+
+LWJGL 3 exposes runtime configuration through two equivalent mechanisms: JVM system properties (set on the command line before the process starts) and the `Configuration` class in `org.lwjgl.system` (set programmatically at startup). Both mechanisms read from the same state; a `Configuration` field simply wraps its corresponding property name so your IDE can autocomplete it.
+
+## Static vs. dynamic options
+
+Every configuration option falls into one of two categories.
+
+<CardGroup cols={2}>
+  <Card title="Static options" icon="lock">
+    Read once, the first time the relevant LWJGL subsystem initializes, and then cached in `static final` fields. You **must** set these before any other LWJGL class is loaded. Examples: `DEBUG`, `STACK_SIZE`, `MEMORY_ALLOCATOR`.
+  </Card>
+  <Card title="Dynamic options" icon="sliders">
+    Read on every access. You can change these at any point during the application's lifetime. Examples: `LIBRARY_PATH`, `DEBUG_MEMORY_ALLOCATOR_FAST`.
+  </Card>
+</CardGroup>
+
+<Warning>
+Static options that are set after the relevant class has already been initialized will have **no effect**. Configure them at the very top of your `main` method, before creating any window, context, or buffer.
+</Warning>
+
+## Setting options
+
+<Tabs>
+  <Tab title="System property (command line)">
+    ```bash
+    java -Dorg.lwjgl.util.Debug=true \
+         -Dorg.lwjgl.system.stackSize=128 \
+         -jar myapp.jar
+    ```
+  </Tab>
+  <Tab title="Programmatic (Java)">
+    ```java
+    import org.lwjgl.system.Configuration;
+
+    // Call before any other LWJGL code
+    Configuration.DEBUG.set(true);
+    Configuration.STACK_SIZE.set(128);  // kilobytes
+    ```
+  </Tab>
+</Tabs>
+
+## Core options
+
+<AccordionGroup>
+
+  <Accordion title="LIBRARY_PATH — org.lwjgl.librarypath">
+    Takes priority over `java.library.path` when LWJGL searches for native shared libraries. Accepts one or more paths separated by the platform path separator (`:` on Unix, `;` on Windows).
+
+    **Usage:** Dynamic
+
+    ```bash
+    -Dorg.lwjgl.librarypath=/opt/lwjgl/native:/usr/local/lib
+    ```
+
+    ```java
+    Configuration.LIBRARY_PATH.set("/opt/lwjgl/native");
+    ```
+  </Accordion>
+
+  <Accordion title="SHARED_LIBRARY_EXTRACT_DIRECTORY — org.lwjgl.system.SharedLibraryExtractDirectory">
+    Changes the name of the temporary directory created by LWJGL when extracting bundled shared libraries from JAR files. Defaults to `lwjgl_<username>`.
+
+    **Usage:** Dynamic
+
+    ```java
+    Configuration.SHARED_LIBRARY_EXTRACT_DIRECTORY.set("myapp_natives");
+    ```
+  </Accordion>
+
+  <Accordion title="SHARED_LIBRARY_EXTRACT_PATH — org.lwjgl.system.SharedLibraryExtractPath">
+    Sets the absolute path where LWJGL extracts bundled natives. When unset, LWJGL tries `java.io.tmpdir`, the working directory, `user.home`, and finally a JVM temp directory in that order.
+
+    **Usage:** Dynamic
+
+    ```java
+    Configuration.SHARED_LIBRARY_EXTRACT_PATH.set("/var/cache/myapp/natives");
+    ```
+  </Accordion>
+
+  <Accordion title="MEMORY_ALLOCATOR — org.lwjgl.system.allocator">
+    Replaces the allocator used by `MemoryUtil` (`memAlloc`, `memFree`, etc.). Supported string values: `jemalloc`, `rpmalloc`, `system`. Can also be set programmatically to a `MemoryAllocator` instance.
+
+    **Usage:** Static
+
+    ```bash
+    -Dorg.lwjgl.system.allocator=jemalloc
+    ```
+
+    ```java
+    Configuration.MEMORY_ALLOCATOR.set("jemalloc");
+    ```
+  </Accordion>
+
+  <Accordion title="STACK_SIZE — org.lwjgl.system.stackSize">
+    Sets the size in kilobytes of each thread-local `MemoryStack` instance. Defaults to `64` (64 KB). Increase this if you see stack overflow errors from deeply nested struct allocations.
+
+    **Usage:** Static
+
+    ```bash
+    -Dorg.lwjgl.system.stackSize=128
+    ```
+
+    ```java
+    Configuration.STACK_SIZE.set(128);
+    ```
+  </Accordion>
+
+</AccordionGroup>
+
+## Debug options
+
+<AccordionGroup>
+
+  <Accordion title="DEBUG — org.lwjgl.util.Debug">
+    Master debug switch. When enabled, LWJGL prints informational messages to the debug stream and enables additional runtime checks (some expensive). Required for `DEBUG_LOADER` and `DEBUG_FUNCTIONS` to have any effect.
+
+    **Usage:** Static
+
+    ```bash
+    -Dorg.lwjgl.util.Debug=true
+    ```
+
+    ```java
+    Configuration.DEBUG.set(true);
+    ```
+  </Accordion>
+
+  <Accordion title="DEBUG_MEMORY_ALLOCATOR — org.lwjgl.util.DebugAllocator">
+    Tracks every `memAlloc` / `memFree` call and reports leaks at JVM exit. Each allocation records a stack trace, so performance impact can be significant. See also `DEBUG_MEMORY_ALLOCATOR_FAST` for a lighter-weight alternative.
+
+    **Usage:** Static
+
+    ```bash
+    -Dorg.lwjgl.util.DebugAllocator=true
+    ```
+
+    ```java
+    Configuration.DEBUG_MEMORY_ALLOCATOR.set(true);
+    ```
+  </Accordion>
+
+  <Accordion title="DEBUG_MEMORY_ALLOCATOR_FAST — org.lwjgl.util.DebugAllocator.fast">
+    When `true`, skips stack trace generation for each tracked allocation. Leaks are still reported at exit, but without the originating stack trace. Toggle at runtime to minimize overhead while still detecting leaks.
+
+    **Usage:** Dynamic
+
+    ```java
+    // Enable fast mode to reduce overhead during profiling
+    Configuration.DEBUG_MEMORY_ALLOCATOR_FAST.set(true);
+
+    // Disable to capture stack traces for a suspect section
+    Configuration.DEBUG_MEMORY_ALLOCATOR_FAST.set(false);
+    runSuspectCode();
+    Configuration.DEBUG_MEMORY_ALLOCATOR_FAST.set(true);
+    ```
+  </Accordion>
+
+  <Accordion title="DEBUG_STACK — org.lwjgl.util.DebugStack">
+    Enables debug mode for `MemoryStack`. When active, each `push()` / `pop()` records a stack trace. If a frame is popped in a different method than the one that pushed it, an error is reported immediately.
+
+    **Usage:** Static
+
+    ```bash
+    -Dorg.lwjgl.util.DebugStack=true
+    ```
+
+    ```java
+    Configuration.DEBUG_STACK.set(true);
+    ```
+  </Accordion>
+
+  <Accordion title="DEBUG_FUNCTIONS — org.lwjgl.util.DebugFunctions">
+    Prints a warning to the debug stream whenever LWJGL cannot resolve a function pointer from a shared library. Requires `DEBUG` to be enabled. May produce false positives for functions in unused extension classes.
+
+    **Usage:** Static
+
+    ```bash
+    -Dorg.lwjgl.util.Debug=true -Dorg.lwjgl.util.DebugFunctions=true
+    ```
+  </Accordion>
+
+  <Accordion title="DISABLE_CHECKS — org.lwjgl.util.NoChecks">
+    Disables LWJGL's basic parameter validation checks (null pointer guards, range checks, etc.). These checks are cheap but add up. Safe to enable in production builds after thorough testing.
+
+    **Usage:** Static
+
+    ```bash
+    -Dorg.lwjgl.util.NoChecks=true
+    ```
+  </Accordion>
+
+</AccordionGroup>
+
+## Graphics and compute explicit-init options
+
+Several APIs that have their own initialization step default to auto-initializing the first time they are accessed. Set the corresponding `_EXPLICIT_INIT` option to `true` to take control of initialization yourself.
+
+<AccordionGroup>
+
+  <Accordion title="EGL_EXPLICIT_INIT — org.lwjgl.egl.explicitInit">
+    When `true`, disables automatic initialization of the EGL library. You must call `EGL.create()` manually before using any EGL function.
+
+    **Usage:** Static
+
+    ```java
+    Configuration.EGL_EXPLICIT_INIT.set(true);
+    // ... later, when your EGL display is ready:
+    EGL.create();
+    ```
+  </Accordion>
+
+  <Accordion title="OPENAL_EXPLICIT_INIT — org.lwjgl.openal.explicitInit">
+    When `true`, disables automatic initialization of the OpenAL library. You must call `AL.create()` / `ALC.create()` manually.
+
+    **Usage:** Static
+
+    ```java
+    Configuration.OPENAL_EXPLICIT_INIT.set(true);
+    ```
+  </Accordion>
+
+  <Accordion title="OPENGL_EXPLICIT_INIT — org.lwjgl.opengl.explicitInit">
+    When `true`, disables automatic initialization of the OpenGL library. You must call `GL.createCapabilities()` manually after making an OpenGL context current.
+
+    **Usage:** Static
+
+    ```java
+    Configuration.OPENGL_EXPLICIT_INIT.set(true);
+    // ... after glfwMakeContextCurrent(window):
+    GL.createCapabilities();
+    ```
+  </Accordion>
+
+  <Accordion title="VULKAN_EXPLICIT_INIT — org.lwjgl.vulkan.explicitInit">
+    When `true`, disables automatic initialization of the Vulkan library. You must call `VK.create()` before using any Vulkan function.
+
+    **Usage:** Static
+
+    ```java
+    Configuration.VULKAN_EXPLICIT_INIT.set(true);
+    // ... when ready:
+    VK.create();
+    ```
+  </Accordion>
+
+  <Accordion title="OPENCL_EXPLICIT_INIT — org.lwjgl.opencl.explicitInit">
+    When `true`, disables automatic initialization of the OpenCL library.
+
+    **Usage:** Static
+
+    ```java
+    Configuration.OPENCL_EXPLICIT_INIT.set(true);
+    ```
+  </Accordion>
+
+  <Accordion title="OPENXR_EXPLICIT_INIT — org.lwjgl.openxr.explicitInit">
+    When `true`, disables automatic initialization of the OpenXR library.
+
+    **Usage:** Static
+
+    ```java
+    Configuration.OPENXR_EXPLICIT_INIT.set(true);
+    ```
+  </Accordion>
+
+</AccordionGroup>
+
+## FFM backend options
+
+These options are relevant only when running on JDK 25+ with the FFM backend active. See [FFM API support](/concepts/ffm-api) for background.
+
+<AccordionGroup>
+
+  <Accordion title="FFM_UPCALL_ARENA — org.lwjgl.system.ffm.upcall.arena">
+    Controls the FFM `Arena` type used to allocate upcall stubs. Accepted values: `auto` (default, GC-managed), `confined` (thread-confined, immediate release), `shared` (thread-shared, immediate release but slower).
+
+    **Usage:** Static
+
+    ```java
+    Configuration.FFM_UPCALL_ARENA.set("confined");
+    ```
+  </Accordion>
+
+  <Accordion title="FFM_UPCALL_EXCEPTION_CATCH — org.lwjgl.system.ffm.upcall.exception.catch">
+    When `true` (default), uncaught exceptions from FFM upcalls are caught and forwarded to the exception handler rather than terminating the JVM. Set to `false` only when your upcall handles exceptions internally.
+
+    **Usage:** Dynamic
+
+    ```java
+    Configuration.FFM_UPCALL_EXCEPTION_CATCH.set(false);
+    ```
+  </Accordion>
+
+  <Accordion title="FFM_UPCALL_EXCEPTION_HANDLER — org.lwjgl.system.ffm.upcall.exception.handler">
+    Replaces the default upcall exception handler (which prints to the debug stream). Accepts a `Consumer<Throwable>` instance programmatically, or a fully-qualified class name via property.
+
+    **Usage:** Dynamic
+
+    ```java
+    Configuration.FFM_UPCALL_EXCEPTION_HANDLER.set(
+        (Throwable t) -> myLogger.error("Uncaught exception in upcall", t)
+    );
+    ```
+  </Accordion>
+
+  <Accordion title="FFM_DEFAULT_NULLABLE_ANNOTATION — org.lwjgl.system.ffm.nullable">
+    Sets the nullable annotation class the runtime bindings generator uses to determine which `MemorySegment` parameters accept `null`. Defaults to `auto` (LWJGL scans the classpath for popular annotations). Set to `none` to disable auto-detection.
+
+    **Usage:** Static
+
+    ```java
+    Configuration.FFM_DEFAULT_NULLABLE_ANNOTATION.set("org.jspecify.annotations.Nullable");
+    ```
+  </Accordion>
+
+</AccordionGroup>
+
+## Recommended development setup
+
+The following combination of options gives comprehensive diagnostics during development without requiring code changes for release builds. Passing them as JVM flags keeps your source code clean:
+
+```bash
+java \
+  -Dorg.lwjgl.util.Debug=true \
+  -Dorg.lwjgl.util.DebugAllocator=true \
+  -Dorg.lwjgl.util.DebugStack=true \
+  -Dorg.lwjgl.util.DebugFunctions=true \
+  -jar myapp.jar
+```
+
+For production, omit all debug flags and optionally add:
+
+```bash
+java \
+  -Dorg.lwjgl.util.NoChecks=true \
+  -Dorg.lwjgl.system.allocator=jemalloc \
+  -jar myapp.jar
+```

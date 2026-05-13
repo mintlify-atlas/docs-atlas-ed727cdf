@@ -1,133 +1,80 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
-icon: 'star'
+title: "LWJGL 3: Java Bindings for Native Graphics & Audio APIs"
+description: "LWJGL 3 is a Java library providing high-performance, cross-platform bindings to OpenGL, Vulkan, OpenAL, OpenCL, GLFW, and 40+ other native APIs."
 ---
 
-## Setting up
+LWJGL (Lightweight Java Game Library) 3 gives Java developers direct, type-safe access to the native APIs powering modern graphics, audio, and parallel computing — without sacrificing performance. Whether you are building a game engine, a visualization tool, or an audio application, LWJGL bridges the gap between the JVM and native libraries like OpenGL, Vulkan, OpenAL, and OpenXR.
 
-Get your documentation site up and running in minutes.
-
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Create your first LWJGL window and draw to the screen in minutes.
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Installation" icon="download" href="/installation">
+    Add LWJGL to your Maven or Gradle project and choose your bindings.
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="Memory Management" icon="microchip" href="/concepts/memory-management">
+    Understand MemoryUtil and MemoryStack for safe off-heap allocations.
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="Bindings Reference" icon="book" href="/bindings/graphics">
+    Browse all 46+ supported native library bindings.
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## What you can build
 
-Everything you need to create world-class documentation.
+LWJGL gives you direct access to the native APIs that power high-performance applications across every major platform.
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
+<CardGroup cols={2}>
+  <Card title="Graphics with OpenGL & Vulkan" icon="display" href="/guides/opengl-rendering">
+    Render 2D and 3D scenes using the industry-standard OpenGL API or the modern low-overhead Vulkan API.
   </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
+  <Card title="Windowing with GLFW" icon="window" href="/guides/windowing-with-glfw">
+    Create windows, handle input, and manage OpenGL/Vulkan contexts with GLFW.
   </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
+  <Card title="Audio with OpenAL" icon="volume-high" href="/guides/audio-with-openal">
+    Integrate 3D positional audio, streaming, and effects using OpenAL.
   </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
+  <Card title="Parallel Computing" icon="server" href="/guides/parallel-computing">
+    Harness GPU compute power with OpenCL for scientific and data workloads.
   </Card>
-</Columns>
+</CardGroup>
 
-## Make your content agent ready
+## Core concepts
 
-Make your docs work for humans and AI agents alike.
+<CardGroup cols={2}>
+  <Card title="Native Bindings" icon="link" href="/concepts/native-bindings">
+    Learn how LWJGL maps Java types to native structs and function pointers.
+  </Card>
+  <Card title="FFM API (JDK 25+)" icon="code-branch" href="/concepts/ffm-api">
+    Use the new Foreign Function & Memory backend for modern JVM compatibility.
+  </Card>
+  <Card title="Configuration" icon="sliders" href="/concepts/configuration">
+    Tune LWJGL behavior at runtime with system properties or programmatic config.
+  </Card>
+  <Card title="Troubleshooting" icon="wrench" href="/troubleshooting">
+    Diagnose common issues with natives, memory, and platform compatibility.
+  </Card>
+</CardGroup>
 
-<Columns cols={2}>
-  <Card
-    title="Prompt component"
-    icon="robot"
-    href="/agent-ready/prompt"
-  >
-    Embed shareable AI prompts readers can copy or open in Cursor.
-  </Card>
-  <Card
-    title="Visibility"
-    icon="eye"
-    href="/agent-ready/visibility"
-  >
-    Show different content to humans and agents reading your docs.
-  </Card>
-  <Card
-    title="Contextual menu"
-    icon="bolt"
-    href="/agent-ready/contextual"
-  >
-    Give readers one-click access to Claude, ChatGPT, Cursor, and more.
-  </Card>
-  <Card
-    title="AI coding tools"
-    icon="wand-magic-sparkles"
-    href="/ai-tools/claude-code"
-  >
-    Set up Claude Code, Cursor, or Windsurf with Mintlify's skill.
-  </Card>
-</Columns>
+## At a glance
 
-## Need inspiration?
+LWJGL 3 is distributed as a set of independent modules on Maven Central. The core module is always required; all binding modules are optional.
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+<Steps>
+  <Step title="Add the core dependency">
+    Add `org.lwjgl:lwjgl` and the appropriate natives artifact for your platform to your build file.
+  </Step>
+  <Step title="Add binding modules">
+    Include only the bindings you need — for example `org.lwjgl:lwjgl-glfw` and `org.lwjgl:lwjgl-opengl`.
+  </Step>
+  <Step title="Write your application">
+    Import the generated binding classes and call native APIs directly from Java or Kotlin.
+  </Step>
+  <Step title="Run">
+    LWJGL automatically extracts and loads native libraries from the JAR — no manual setup required.
+  </Step>
+</Steps>
+
+<Note>
+  LWJGL 3.4.0+ supports the JDK 25 Foreign Function & Memory (FFM) API as an alternative to JNI. See the [FFM API guide](/concepts/ffm-api) for details.
+</Note>

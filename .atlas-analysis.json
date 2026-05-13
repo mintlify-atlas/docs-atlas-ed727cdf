@@ -1,0 +1,90 @@
+{
+  "projectType": "sdk-library",
+  "projectName": "LWJGL 3",
+  "projectDescription": "A Java library providing cross-platform, high-performance bindings to native APIs for graphics (OpenGL, Vulkan, bgfx), audio (OpenAL, FMOD), parallel computing (OpenCL), and XR (OpenXR).",
+  "theme": "palm",
+  "primaryColor": "#56566c",
+  "lightColor": "#39393f",
+  "darkColor": "#babac0",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "installation"
+            ]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": [
+              "concepts/memory-management",
+              "concepts/native-bindings",
+              "concepts/ffm-api",
+              "concepts/configuration"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/windowing-with-glfw",
+              "guides/opengl-rendering",
+              "guides/vulkan-rendering",
+              "guides/audio-with-openal",
+              "guides/parallel-computing"
+            ]
+          },
+          {
+            "group": "Bindings Reference",
+            "pages": [
+              "bindings/graphics",
+              "bindings/audio",
+              "bindings/display-input",
+              "bindings/compute-xr",
+              "bindings/utilities"
+            ]
+          },
+          {
+            "group": "Contributing & Support",
+            "pages": [
+              "contributing/building",
+              "contributing/adding-bindings",
+              "troubleshooting",
+              "migration-guide"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Cross-platform Java bindings for 46+ native libraries",
+    "High-performance direct native API access via JNI and FFM (JDK 25+)",
+    "Modular architecture — only include the bindings you need",
+    "Off-heap memory management utilities (MemoryUtil, MemoryStack)",
+    "Support for OpenGL, Vulkan, OpenAL, OpenCL, OpenXR, GLFW, SDL, and more",
+    "Available on Maven Central with Gradle and Maven support",
+    "Supports Linux, macOS, Windows across x64, ARM, and RISC-V architectures",
+    "BSD-3-Clause open source license"
+  ],
+  "publicApiSurface": [
+    "org.lwjgl.system.MemoryUtil",
+    "org.lwjgl.system.MemoryStack",
+    "org.lwjgl.system.Configuration",
+    "org.lwjgl.glfw.GLFW",
+    "org.lwjgl.opengl.GL11 - GL46",
+    "org.lwjgl.vulkan.VK10 - VK14",
+    "org.lwjgl.openal.AL10",
+    "org.lwjgl.opencl.CL10",
+    "org.lwjgl.openxr.XR10",
+    "org.lwjgl.system.ffm.FFM",
+    "org.lwjgl.bgfx.BGFX",
+    "org.lwjgl.assimp.Assimp",
+    "org.lwjgl.nanovg.NanoVG",
+    "org.lwjgl.stb.STBImage"
+  ]
+}

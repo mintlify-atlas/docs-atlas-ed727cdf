@@ -1,81 +1,223 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
-icon: 'rocket'
+title: "Get started with LWJGL 3: window, context, render loop"
+description: "Add LWJGL 3.4.2 to a Gradle project, open a window with GLFW, create an OpenGL context, and render your first frame in under five minutes."
 ---
 
-## Get started in three steps
-
-Get your documentation site running locally and make your first customization.
-
-### Step 1: Set up your local environment
-
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
-
-### Step 2: Deploy your changes
-
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
-
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
-
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
-
-### Step 3: Go live
-
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
-
-## Next steps
-
-Now that you have your docs running, explore these key features:
-
-<CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
-</CardGroup>
+This guide walks you through creating a minimal LWJGL 3 application that opens a window using GLFW and sets up an OpenGL context. By the end you will have a working render loop that you can extend with your own drawing code. LWJGL 3.4.2 is the current release.
 
 <Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
+  LWJGL is not a framework. It does not manage a game loop, a scene graph, or asset loading for you. What it provides is direct, type-safe access to native libraries — the same APIs you would use from C or C++.
+</Note>
+
+## Prerequisites
+
+- JDK 8 or later installed and on your `PATH`
+- A Gradle or Maven project (this guide uses Gradle)
+- Basic familiarity with Java
+
+<Steps>
+
+<Step title="Add dependencies">
+
+LWJGL is distributed as a set of modules on Maven Central under the group `org.lwjgl`. You always need the core `lwjgl` artifact plus the binding modules for the APIs you want to use. For each module that has native code, you also need the corresponding natives JAR for your target platform.
+
+The example below adds the core module, GLFW, and OpenGL for all three major desktop platforms. If you only need to support one platform you can include a single natives classifier instead.
+
+<CodeGroup>
+
+```kotlin build.gradle.kts
+val lwjglVersion = "3.4.2"
+val lwjglNatives = listOf(
+    "natives-linux",
+    "natives-macos",
+    "natives-macos-arm64",
+    "natives-windows"
+)
+
+dependencies {
+    implementation(platform("org.lwjgl:lwjgl-bom:$lwjglVersion"))
+
+    implementation("org.lwjgl:lwjgl")
+    implementation("org.lwjgl:lwjgl-glfw")
+    implementation("org.lwjgl:lwjgl-opengl")
+
+    lwjglNatives.forEach { natives ->
+        runtimeOnly("org.lwjgl:lwjgl::$natives")
+        runtimeOnly("org.lwjgl:lwjgl-glfw::$natives")
+        runtimeOnly("org.lwjgl:lwjgl-opengl::$natives")
+    }
+}
+```
+
+```groovy build.gradle
+def lwjglVersion = "3.4.2"
+def lwjglNatives = [
+    "natives-linux",
+    "natives-macos",
+    "natives-macos-arm64",
+    "natives-windows"
+]
+
+dependencies {
+    implementation platform("org.lwjgl:lwjgl-bom:$lwjglVersion")
+
+    implementation "org.lwjgl:lwjgl"
+    implementation "org.lwjgl:lwjgl-glfw"
+    implementation "org.lwjgl:lwjgl-opengl"
+
+    lwjglNatives.each { natives ->
+        runtimeOnly "org.lwjgl:lwjgl::$natives"
+        runtimeOnly "org.lwjgl:lwjgl-glfw::$natives"
+        runtimeOnly "org.lwjgl:lwjgl-opengl::$natives"
+    }
+}
+```
+
+</CodeGroup>
+
+<Tip>
+  Use the [LWJGL build configurator](https://www.lwjgl.org/customize) to generate dependency declarations tailored to the exact set of bindings and platforms you need.
+</Tip>
+
+</Step>
+
+<Step title="Initialize GLFW and create a window">
+
+Before calling any GLFW function you must initialize the library. After initialization you set window hints and then create the window. The `glfwMakeContextCurrent` call binds the OpenGL context to the current thread, and `GL.createCapabilities()` interrogates the driver to expose the available OpenGL functions.
+
+```java HelloWindow.java
+import org.lwjgl.glfw.*;
+import org.lwjgl.opengl.*;
+
+import static org.lwjgl.glfw.Callbacks.*;
+import static org.lwjgl.glfw.GLFW.*;
+import static org.lwjgl.opengl.GL11C.*;
+import static org.lwjgl.system.MemoryUtil.*;
+
+public class HelloWindow {
+
+    private long window;
+
+    public void run() {
+        init();
+        loop();
+
+        // Free callbacks and destroy the window
+        glfwFreeCallbacks(window);
+        glfwDestroyWindow(window);
+
+        // Terminate GLFW and free the error callback
+        glfwTerminate();
+        glfwSetErrorCallback(null).free();
+    }
+
+    private void init() {
+        // Set up an error callback that prints to System.err
+        GLFWErrorCallback.createPrint(System.err).set();
+
+        // Initialize GLFW — most GLFW functions will not work before this
+        if (!glfwInit()) {
+            throw new IllegalStateException("Unable to initialize GLFW");
+        }
+
+        // Configure the window
+        glfwDefaultWindowHints();
+        glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);   // keep hidden until ready
+        glfwWindowHint(GLFW_RESIZABLE, GLFW_TRUE);
+
+        // Create the window (width, height, title, monitor, share)
+        window = glfwCreateWindow(800, 600, "Hello LWJGL", NULL, NULL);
+        if (window == NULL) {
+            throw new RuntimeException("Failed to create the GLFW window");
+        }
+
+        // Close on Escape
+        glfwSetKeyCallback(window, (win, key, scancode, action, mods) -> {
+            if (key == GLFW_KEY_ESCAPE && action == GLFW_RELEASE) {
+                glfwSetWindowShouldClose(win, true);
+            }
+        });
+
+        // Bind the OpenGL context to this thread
+        glfwMakeContextCurrent(window);
+
+        // Enable v-sync
+        glfwSwapInterval(1);
+
+        // Make the window visible
+        glfwShowWindow(window);
+    }
+```
+
+</Step>
+
+<Step title="Create OpenGL capabilities and render a frame">
+
+After binding the context you must call `GL.createCapabilities()` so that LWJGL can discover which OpenGL extensions are available on the current driver. You then enter the render loop, which polls for OS events, clears the framebuffer, and swaps the front and back buffers on every iteration.
+
+```java HelloWindow.java (continued)
+    private void loop() {
+        // Make OpenGL bindings available for this thread
+        GL.createCapabilities();
+
+        // Set the clear color (red, green, blue, alpha)
+        glClearColor(0.1f, 0.1f, 0.15f, 1.0f);
+
+        // Run until the user closes the window or presses Escape
+        while (!glfwWindowShouldClose(window)) {
+            // Poll for window events (key presses, resize, etc.)
+            glfwPollEvents();
+
+            // Clear the color buffer
+            glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+            // --- your drawing code goes here ---
+
+            // Swap front and back buffers
+            glfwSwapBuffers(window);
+        }
+    }
+
+    public static void main(String[] args) {
+        new HelloWindow().run();
+    }
+}
+```
+
+</Step>
+
+<Step title="Clean up resources">
+
+LWJGL uses off-heap memory and native handles that the Java garbage collector does not manage. Always clean up in reverse order of creation: release OpenGL capabilities, free GLFW callbacks, destroy the window, and then terminate GLFW.
+
+The pattern shown in step 2 — freeing callbacks, destroying the window, and calling `glfwTerminate()` — is the correct teardown sequence. In a larger application, consider wrapping initialization in a `try`/`finally` block to ensure cleanup runs even if an exception occurs:
+
+```java teardown pattern
+public void run() {
+    try {
+        init();
+        loop();
+    } finally {
+        glfwFreeCallbacks(window);
+        glfwDestroyWindow(window);
+        glfwTerminate();
+        glfwSetErrorCallback(null).free();
+    }
+}
+```
+
+</Step>
+
+</Steps>
+
+## What's next
+
+You now have a working window and OpenGL context. From here you can:
+
+- Upload geometry to the GPU using Vertex Buffer Objects (VBOs) — see the [OpenGL rendering guide](/guides/opengl-rendering)
+- Add keyboard, mouse, and gamepad handling — see the [windowing with GLFW guide](/guides/windowing-with-glfw)
+- Browse the [LWJGL sample suite](https://github.com/LWJGL/lwjgl3/tree/master/modules/samples/src/test/java/org/lwjgl/demo) for working examples covering GLFW, OpenGL, Vulkan, and more
+
+<Note>
+  See [Installation](/installation) for a complete reference of all available modules, native classifier names, and Maven POM syntax.
 </Note>
